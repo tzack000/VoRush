@@ -2,10 +2,13 @@ import {
   KNIGHT_CAMP,
   KNIGHT_ATTACK_INTERVAL_MS,
   KNIGHT_ENGAGE_RADIUS,
+  KNIGHT_REGEN_RATIO_PER_SEC,
+  KNIGHT_SLOT_OFFSET,
+  KNIGHT_SQUAD_SIZE,
 } from '../data/towers';
 import type { Blocker, Enemy } from './Enemy';
 
-/** 骑士（纯逻辑）：站位拦截、交战、撤退与复活。 */
+/** 骑士（纯逻辑）：站位拦截、交战、脱离战斗后回血、撤退与复活。 */
 export class KnightFighter implements Blocker {
   hp: number;
   alive = true;
@@ -20,6 +23,10 @@ export class KnightFighter implements Blocker {
     this.hp = maxHpProvider();
   }
 
+  get maxHp(): number {
+    return this.maxHpProvider();
+  }
+
   takeDamage(amount: number): void {
     if (!this.alive) return;
     this.hp -= amount;
@@ -32,6 +39,7 @@ export class KnightFighter implements Blocker {
     }
   }
 
+  /** 补到当前等级的满血（升级或复活时调用） */
   revive(): void {
     this.hp = this.maxHpProvider();
     this.alive = true;
@@ -55,7 +63,13 @@ export class KnightFighter implements Blocker {
         ) ?? null;
       if (this.target) this.target.blockedBy = this;
     }
-    if (!this.target) return;
+    if (!this.target) {
+      const max = this.maxHpProvider();
+      if (this.hp < max) {
+        this.hp = Math.min(max, this.hp + max * KNIGHT_REGEN_RATIO_PER_SEC * (dtMs / 1000));
+      }
+      return;
+    }
 
     this.attackCd -= dtMs;
     if (this.attackCd <= 0) {
@@ -66,14 +80,14 @@ export class KnightFighter implements Blocker {
 }
 
 /**
- * 骑士营地（纯逻辑）：派出骑士在路径拦截点阻挡敌人；
- * 骑士被击败后撤退，respawnMs 后返回。
+ * 骑士营地（纯逻辑）：派出两名骑士在集结点两侧拦截；
+ * 骑士被击败后各自撤退，respawnMs 后返回。脱离战斗时缓慢回血。
  */
 export class KnightCamp {
   readonly kind = 'knight' as const;
   level = 0;
-  readonly fighter: KnightFighter;
-  private respawnTimer = 0;
+  readonly fighters: KnightFighter[];
+  private respawnTimers: number[];
 
   constructor(
     readonly x: number,
@@ -81,7 +95,15 @@ export class KnightCamp {
     rallyX: number,
     rallyY: number,
   ) {
-    this.fighter = new KnightFighter(rallyX, rallyY, () => this.stats.knightHp);
+    this.fighters = Array.from({ length: KNIGHT_SQUAD_SIZE }, (_, i) => {
+      const sign = i === 0 ? -1 : 1;
+      return new KnightFighter(
+        rallyX + sign * KNIGHT_SLOT_OFFSET,
+        rallyY,
+        () => this.stats.knightHp,
+      );
+    });
+    this.respawnTimers = this.fighters.map(() => 0);
   }
 
   get stats() {
@@ -99,17 +121,20 @@ export class KnightCamp {
   upgrade(): void {
     if (!this.canUpgrade) return;
     this.level += 1;
-    if (this.fighter.alive) this.fighter.revive(); // 升级后骑士状态刷新
+    for (const fighter of this.fighters) {
+      if (fighter.alive) fighter.revive();
+    }
   }
 
   updateCamp(dtMs: number, enemies: Enemy[]): void {
-    if (!this.fighter.alive) {
-      // 骑士被击败后撤退，respawnMs 后返回
-      if (this.respawnTimer <= 0) this.respawnTimer = this.stats.respawnMs;
-      this.respawnTimer -= dtMs;
-      if (this.respawnTimer <= 0) this.fighter.revive();
-      return;
-    }
-    this.fighter.updateKnight(dtMs, enemies, this.stats.knightDamage);
+    this.fighters.forEach((fighter, i) => {
+      if (!fighter.alive) {
+        if (this.respawnTimers[i] <= 0) this.respawnTimers[i] = this.stats.respawnMs;
+        this.respawnTimers[i] -= dtMs;
+        if (this.respawnTimers[i] <= 0) fighter.revive();
+        return;
+      }
+      fighter.updateKnight(dtMs, enemies, this.stats.knightDamage);
+    });
   }
 }

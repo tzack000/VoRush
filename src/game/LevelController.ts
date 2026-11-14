@@ -60,7 +60,7 @@ interface EnemyView {
 
 interface TowerView {
   group: THREE.Group;
-  knight?: { group: THREE.Group; fg: THREE.Sprite };
+  knights?: Array<{ group: THREE.Group; fg: THREE.Sprite }>;
 }
 
 /** 一条入侵路径：折线 + 终点哨站 */
@@ -300,9 +300,11 @@ export class LevelController {
     for (const view of this.towerViews.values()) {
       this.island.scene.remove(view.group);
       disposeObject(view.group);
-      if (view.knight) {
-        this.island.scene.remove(view.knight.group);
-        disposeObject(view.knight.group);
+      if (view.knights) {
+        for (const knight of view.knights) {
+          this.island.scene.remove(knight.group);
+          disposeObject(knight.group);
+        }
       }
     }
     this.towerViews.clear();
@@ -566,16 +568,18 @@ export class LevelController {
     this.island.scene.add(model);
     const view: TowerView = { group: model };
     if (tower instanceof KnightCamp) {
-      const rallyW = this.worldOf(tower.fighter.x, tower.fighter.y);
-      const knightGroup = makeKnight();
-      knightGroup.scale.setScalar(1.5);
-      knightGroup.position.copy(rallyW);
-      const { bg, fg } = makeHpBar(0.7);
-      bg.position.y = 1.2;
-      fg.position.set(-0.35, 1.2, 0);
-      knightGroup.add(bg, fg);
-      this.island.scene.add(knightGroup);
-      view.knight = { group: knightGroup, fg };
+      view.knights = tower.fighters.map((fighter) => {
+        const rallyW = this.worldOf(fighter.x, fighter.y);
+        const knightGroup = makeKnight();
+        knightGroup.scale.setScalar(1.5);
+        knightGroup.position.copy(rallyW);
+        const { bg, fg } = makeHpBar(0.7);
+        bg.position.y = 1.2;
+        fg.position.set(-0.35, 1.2, 0);
+        knightGroup.add(bg, fg);
+        this.island.scene.add(knightGroup);
+        return { group: knightGroup, fg };
+      });
     }
     this.towerViews.set(tower, view);
 
@@ -918,15 +922,14 @@ export class LevelController {
       setHpBarRatio(view.fg, enemy.hp / enemy.maxHp, view.hpWidth);
     }
     for (const [tower, view] of this.towerViews) {
-      if (tower instanceof KnightCamp && view.knight) {
-        view.knight.group.visible = tower.fighter.alive;
-        if (tower.fighter.alive) {
-          setHpBarRatio(
-            view.knight.fg,
-            tower.fighter.hp / tower.stats.knightHp,
-            0.7,
-          );
-        }
+      if (tower instanceof KnightCamp && view.knights) {
+        view.knights.forEach((knight, i) => {
+          const fighter = tower.fighters[i];
+          knight.group.visible = fighter.alive;
+          if (fighter.alive) {
+            setHpBarRatio(knight.fg, fighter.hp / fighter.maxHp, 0.7);
+          }
+        });
       }
     }
   }

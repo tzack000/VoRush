@@ -56,3 +56,9 @@ export const TOWER_DEFS = [ARCHER_TOWER, KNIGHT_CAMP];
 export const KNIGHT_ENGAGE_RADIUS = 70;
 /** 骑士攻击间隔（毫秒） */
 export const KNIGHT_ATTACK_INTERVAL_MS = 800;
+/** 一座兵营同时在场的士兵数 */
+export const KNIGHT_SQUAD_SIZE = 2;
+/** 两名士兵相对集结点的左右错开（像素），避免模型叠在一起 */
+export const KNIGHT_SLOT_OFFSET = 36;
+/** 脱离战斗后每秒回复的最大生命比例 */
+export const KNIGHT_REGEN_RATIO_PER_SEC = 0.08;

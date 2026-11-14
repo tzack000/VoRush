@@ -12,7 +12,7 @@ VoRush：给**小学一、二年级孩子**的"学习优先"英语单词塔防�
 
 ```bash
 npx tsc --noEmit     # 类型检查（改完必跑）
-npx vitest run       # 全量单测（改完必跑，当前 102 例必须保持全绿）
+npx vitest run       # 全量单测（改完必跑，当前 107 例必须保持全绿）
 npm run build        # tsc + vite build
 npm run dev          # 开发服务器
 ```

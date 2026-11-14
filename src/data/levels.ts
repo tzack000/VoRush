@@ -40,6 +40,9 @@ const PACK_ORDER = [
   't2d3',
   't3d1',
   't3d2',
+  'p2d1',
+  'p2d2',
+  'p2d3',
 ] as const;
 
 /** 有序关卡：第 N 关绑定词包 PACK_ORDER[N-1]，难度随序号递增 */
@@ -57,9 +60,12 @@ export function getLevel(index: number): LevelDef {
   return lv;
 }
 
-/** 通关解锁：第 1 关恒解锁；第 N 关需第 N-1 关已通关 */
+/** 前 9 关（动物伙伴 + P.1 默书）默认就能进；第 10 关起仍要先通关前一关 */
+export const DEFAULT_UNLOCKED_THROUGH = 9;
+
+/** 通关解锁：序号不超过 DEFAULT_UNLOCKED_THROUGH 的关卡恒解锁；其后需前一关已通关 */
 export function isLevelUnlocked(index: number, clearedIds: ReadonlySet<string>): boolean {
-  if (index <= 1) return true;
+  if (index <= DEFAULT_UNLOCKED_THROUGH) return true;
   const prev = LEVELS[index - 2];
   return prev !== undefined && clearedIds.has(prev.id);
 }

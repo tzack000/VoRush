@@ -1,7 +1,10 @@
 /**
  * VoRush 词库（纯数据）。
- * 动物主题包 + 学校默书包（保良局何寿南小学 P.1 2025-2026，
- * 来源：00_input/Dict_P1_T1~T3.pdf；多词短语按核心词提取）。
+ * 动物主题包 + 学校默书包。
+ * P.1 2025-2026：00_input/Dict_P1_T1~T3.pdf
+ * P.2 2026-2027 Term 1：00_input/2627 P.2 T1 Dictation.pdf
+ * 冠词去掉；多词短语保留孩子要默的说法，id 用无空格形式。
+ * Fun Spelling 里留空的 “students' own answers” 不收录。段落不是词表，不拆进词包。
  */
 export interface WordDef {
   id: string;
@@ -18,8 +21,8 @@ export interface WordPack {
   words: WordDef[];
 }
 
-function w(id: string, emoji: string): WordDef {
-  return { id, text: id, emoji, audioKey: `word_${id}` };
+function w(id: string, emoji: string, text = id): WordDef {
+  return { id, text, emoji, audioKey: `word_${id}` };
 }
 
 export const WORD_PACKS: WordPack[] = [
@@ -163,6 +166,72 @@ export const WORD_PACKS: WordPack[] = [
       w('doctor', '👨‍⚕️'),
       w('door', '🚪'),
       w('dress', '👗'),
+    ],
+  },
+  {
+    id: 'p2d1',
+    name: 'P2 默书 1 · 城市地方',
+    emoji: '🏙️',
+    words: [
+      w('bank', '🏦'),
+      w('cinema', '🎬'),
+      w('clinic', '🩺'),
+      w('firestation', '🚒', 'fire station'),
+      w('mtrstation', '🚇', 'MTR station'),
+      w('policestation', '👮', 'police station'),
+      w('postoffice', '📮', 'post office'),
+      w('restaurant', '🍴'),
+      w('shoppingcentre', '🛍️', 'shopping centre'),
+      w('supermarket', '🛒'),
+      w('cakeshop', '🍰', 'cake shop'),
+      w('busstop', '🚌', 'bus stop'),
+      w('church', '⛪'),
+      w('hospital', '🏥'),
+      w('hotel', '🏨'),
+    ],
+  },
+  {
+    id: 'p2d2',
+    name: 'P2 默书 2 · 周末活动',
+    emoji: '🚲',
+    words: [
+      w('chatting', '💬'),
+      w('bicycle', '🚲', 'riding a bicycle'),
+      w('running', '🏃'),
+      w('skipping', '🤸'),
+      w('picnic', '🧺', 'having a picnic'),
+      w('photos', '📸', 'taking photos'),
+      w('dancing', '💃'),
+      w('swimming', '🏊'),
+      w('camping', '⛺', 'go camping'),
+      w('comics', '📕', 'read comics'),
+      w('scooter', '🛴', 'ride a scooter'),
+      w('barbecue', '🍖', 'have a barbecue'),
+      w('buffet', '🍱', 'have a buffet meal'),
+      w('ballgame', '⚽', 'play a ball game'),
+      w('kite', '🪁', 'fly a kite'),
+    ],
+  },
+  {
+    id: 'p2d3',
+    name: 'P2 默书 3 · 个人物品',
+    emoji: '🎩',
+    words: [
+      w('belt', '🥋'),
+      w('hairband', '🎀'),
+      w('hat', '🎩'),
+      w('octopuscard', '💳', 'Octopus card'),
+      w('tie', '👔'),
+      w('towel', '🧻'),
+      w('umbrella', '☂️'),
+      w('handkerchief', '🤍'),
+      w('purse', '👛'),
+      w('studentcard', '🪪', 'student card'),
+      w('glasses', '👓'),
+      w('hairclip', '📎', 'hair clip'),
+      w('wallet', '💼'),
+      w('watch', '⌚'),
+      w('keys', '🔑'),
     ],
   },
 ];

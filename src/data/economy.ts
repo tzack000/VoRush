@@ -18,6 +18,16 @@ export const ECONOMY = {
   killReward: 0,
   /** 每波前固定练习题数 */
   practiceQuestionsPerRound: 4,
+  /**
+   * 每关可主动再答的题数。固定练习不够布防时，布防阶段一题一题换金币，
+   * 用完即止，避免一直刷题把关卡难度刷没。
+   */
+  voluntaryQuestionsPerLevel: 8,
   /** 波次数 */
   waveCount: 3,
 } as const;
+
+/** 本关还剩几道可以主动换金币的题 */
+export function voluntaryQuestionsLeft(used: number): number {
+  return Math.max(0, ECONOMY.voluntaryQuestionsPerLevel - used);
+}

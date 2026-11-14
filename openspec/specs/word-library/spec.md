@@ -8,16 +8,16 @@
 
 ### Requirement: 多词包数据结构
 
-词库 SHALL 以词包（WordPack）为单位组织：每包含 id、中文名称与 4~12 个单词；单词含 id、词形、emoji 语义图与音频 key。词包数据与游戏逻辑解耦（纯数据模块）。
+词库 SHALL 以词包（WordPack）为单位组织：每包含 id、中文名称与 4~15 个单词；单词含 id、词形、emoji 语义图与音频 key。词包数据与游戏逻辑解耦（纯数据模块）。
 
 #### Scenario: 词库完整性
 
 - **WHEN** 加载词库模块
-- **THEN** 每个词包包含 4~12 个单词，每个单词都有非空的词形、emoji 与对应音频文件
+- **THEN** 每个词包包含 4~15 个单词，每个单词都有非空的词形、emoji 与对应音频文件
 
 ### Requirement: 学校默书词包内容
 
-词库 SHALL 包含以下学校默书包（保良局何寿南小学 P.1 2025-2026）：T1D1（monitor/classmate/teacher/goodbye + t 词族）、T1D2（grandfather/mother/friend/playmates + b 词族）、T1D3（computer/desk/chair/board + 数字 one~five）、T2D1（feet/fingers/toes/eye + a 词族）、T2D2（elephant/panda/zebra/monkey/tiger/rabbit + m 词族）、T2D3（peaches/mangoes/blueberries/cherries/bananas/watermelon + s 词族）、T3D1（draw/drink/laugh/walk/eat/sleep + f 词族）、T3D2（goldfish/hamster/parrot/rabbit/run/talk + d 词族）。
+词库 SHALL 包含以下学校默书包（保良局何寿南小学）。P.1 2025-2026：T1D1（monitor/classmate/teacher/goodbye + t 词族）、T1D2（grandfather/mother/friend/playmates + b 词族）、T1D3（computer/desk/chair/board + 数字 one~five）、T2D1（feet/fingers/toes/eye + a 词族）、T2D2（elephant/panda/zebra/monkey/tiger/rabbit + m 词族）、T2D3（peaches/mangoes/blueberries/cherries/bananas/watermelon + s 词族）、T3D1（draw/drink/laugh/walk/eat/sleep + f 词族）、T3D2（goldfish/hamster/parrot/rabbit/run/talk + d 词族）。P.2 2026-2027 Term 1：P2D1 城市地方（10 个 Vocabulary + 5 个 Fun Spelling）、P2D2 周末活动、P2D3 个人物品。Fun Spelling 留空的学生自填项不收录；段落不拆成词。
 
 #### Scenario: 默书包词汇与词表一致
 
@@ -28,6 +28,11 @@
 
 - **WHEN** 查看 T3D2 词包的单词列表
 - **THEN** 依次为 goldfish、hamster、parrot、rabbit、run、talk、date、dish、doctor、door、dress
+
+#### Scenario: P2 默书词表
+
+- **WHEN** 查看 P2D1、P2D2、P2D3 的词形
+- **THEN** 与 `00_input/2627 P.2 T1 Dictation.pdf` 的 Vocabulary 及已填写的 Fun Spelling 一致（去掉冠词，多词短语保留默书说法）
 
 ### Requirement: 核心词提取
 

@@ -6,10 +6,10 @@ import { WORD_PACKS, getPack, getWordIn } from '../src/data/words';
 const AUDIO_DIR = join(__dirname, '..', 'public', 'assets', 'audio', 'words');
 
 describe('词库完整性', () => {
-  it('每个词包包含 4~12 个单词', () => {
+  it('每个词包包含 4~15 个单词', () => {
     for (const pack of WORD_PACKS) {
       expect(pack.words.length, pack.id).toBeGreaterThanOrEqual(4);
-      expect(pack.words.length, pack.id).toBeLessThanOrEqual(12);
+      expect(pack.words.length, pack.id).toBeLessThanOrEqual(15);
     }
   });
 
@@ -55,6 +55,60 @@ describe('词库完整性', () => {
       'doctor',
       'door',
       'dress',
+    ]);
+  });
+
+  it('P2 Term 1 三份默书与 PDF 一致（核心词提取）', () => {
+    expect(getPack('p2d1').words.map((x) => x.text)).toEqual([
+      'bank',
+      'cinema',
+      'clinic',
+      'fire station',
+      'MTR station',
+      'police station',
+      'post office',
+      'restaurant',
+      'shopping centre',
+      'supermarket',
+      'cake shop',
+      'bus stop',
+      'church',
+      'hospital',
+      'hotel',
+    ]);
+    expect(getPack('p2d2').words.map((x) => x.text)).toEqual([
+      'chatting',
+      'riding a bicycle',
+      'running',
+      'skipping',
+      'having a picnic',
+      'taking photos',
+      'dancing',
+      'swimming',
+      'go camping',
+      'read comics',
+      'ride a scooter',
+      'have a barbecue',
+      'have a buffet meal',
+      'play a ball game',
+      'fly a kite',
+    ]);
+    expect(getPack('p2d3').words.map((x) => x.text)).toEqual([
+      'belt',
+      'hairband',
+      'hat',
+      'Octopus card',
+      'tie',
+      'towel',
+      'umbrella',
+      'handkerchief',
+      'purse',
+      'student card',
+      'glasses',
+      'hair clip',
+      'wallet',
+      'watch',
+      'keys',
     ]);
   });
 

@@ -178,6 +178,12 @@ const LANDMARK_RECIPES: Record<LandmarkKind, Recipe> = {
     critter(0xe8e0d0, 'long', 0.85),
     makeBush(Math.floor(rand() * 9999)),
   ],
+  // 城市地方：石拱（车站）+ 两间铺 + 篱笆
+  city: (rand) => [rockArch(1.05), hut(rand, 0xc0392b, 0.8), hut(rand, 0x2980b9, 0.75), fence(rand)],
+  // 周末活动：气球 + 果树 + 小动物
+  weekend: (rand) => [balloon(0x5dade2, 1.15), fruitTree(rand, 0.95), critter(0xf5cba7, 'round', 0.85)],
+  // 个人物品：小屋 + 木板 + 灌木
+  belongings: (rand) => [hut(rand, 0x8e6bb5, 0.9), board(0.95), makeBush(Math.floor(rand() * 9999))],
 };
 
 /** 按主题生成地标组（含确定性散布） */

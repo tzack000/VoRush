@@ -6,6 +6,7 @@ import { inspectReview } from '../learning/ReviewSelector';
 import { buildMapLayout, newlyUnlocked, nodeState } from '../data/mapLayout';
 import { WordAudio } from '../quiz/WordAudio';
 import { el, makeButton } from '../ui/dom';
+import { mountFullscreenButton } from '../ui/fullscreen';
 import type { MapNodeStatus } from '../ui/WorldMapView';
 import { WorldMapView } from '../ui/WorldMapView';
 import { toWorld, islandHeight } from '../world/coords';
@@ -41,6 +42,7 @@ export class Game {
     this.uiRoot = uiRoot;
     container.append(uiRoot);
     container.append(el('div', { id: 'rotate-tip', text: '请旋转设备，横屏游玩 🔄' }));
+    mountFullscreenButton(uiRoot, container);
 
     // 3D 场景（地形按关卡重建，见 buildTerrainFor）
     const island = new IslandScene(container);

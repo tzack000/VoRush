@@ -9,11 +9,13 @@ import {
 import { ENEMY_DEFS, WAVES } from '../src/data/waves';
 
 describe('关卡序列', () => {
-  it('9 个有序关卡，第 1 关为动物伙伴教学关', () => {
-    expect(LEVELS).toHaveLength(9);
+  it('12 个有序关卡，第 1 关为动物伙伴教学关', () => {
+    expect(LEVELS).toHaveLength(12);
     expect(getLevel(1).packId).toBe('animals-1');
-    expect(getLevel(8).packId).toBe('t3d1');
     expect(getLevel(9).packId).toBe('t3d2');
+    expect(getLevel(10).packId).toBe('p2d1');
+    expect(getLevel(11).packId).toBe('p2d2');
+    expect(getLevel(12).packId).toBe('p2d3');
   });
 
   it('第 1 关缩放恒等（基础数值）', () => {
@@ -42,17 +44,22 @@ describe('关卡序列', () => {
 });
 
 describe('通关解锁', () => {
-  it('第 1 关恒解锁', () => {
-    expect(isLevelUnlocked(1, new Set())).toBe(true);
+  it('前 9 关默认解锁，不看通关记录', () => {
+    const cleared = new Set<string>();
+    for (let index = 1; index <= 9; index++) {
+      expect(isLevelUnlocked(index, cleared)).toBe(true);
+    }
   });
 
-  it('通关第 N 关解锁第 N+1 关', () => {
+  it('第 10 关起要先通关前一关，一次只开一关', () => {
     const cleared = new Set<string>();
-    expect(isLevelUnlocked(2, cleared)).toBe(false);
-    cleared.add('animals-1');
-    expect(isLevelUnlocked(2, cleared)).toBe(true);
-    expect(isLevelUnlocked(3, cleared)).toBe(false);
-    cleared.add('t1d1');
-    expect(isLevelUnlocked(3, cleared)).toBe(true);
+    expect(isLevelUnlocked(10, cleared)).toBe(false);
+    expect(isLevelUnlocked(11, cleared)).toBe(false);
+    cleared.add('t3d2');
+    expect(isLevelUnlocked(10, cleared)).toBe(true);
+    expect(isLevelUnlocked(11, cleared)).toBe(false);
+    cleared.add('p2d1');
+    expect(isLevelUnlocked(11, cleared)).toBe(true);
+    expect(isLevelUnlocked(12, cleared)).toBe(false);
   });
 });

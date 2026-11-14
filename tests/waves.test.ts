@@ -18,7 +18,7 @@ function schedule(waveIndex: number, levelIndex: number) {
 
 describe('波次缩放', () => {
   it('队长始终只有 1 只，不随难度加成', () => {
-    for (let lv = 1; lv <= 9; lv++) {
+    for (let lv = 1; lv <= LEVELS.length; lv++) {
       const captain = scaleWaves(WAVES, LEVELS[lv - 1].scale)[2].spawns.find(
         (s) => s.enemy === 'captain',
       );
@@ -28,7 +28,7 @@ describe('波次缩放', () => {
 
   it('小怪数量随关卡增长', () => {
     const first = scaleWaves(WAVES, LEVELS[0].scale)[0].spawns[0].count;
-    const last = scaleWaves(WAVES, LEVELS[8].scale)[0].spawns[0].count;
+    const last = scaleWaves(WAVES, LEVELS[LEVELS.length - 1].scale)[0].spawns[0].count;
     expect(last).toBeGreaterThan(first);
   });
 

@@ -10,7 +10,10 @@ export type LandmarkKind =
   | 'zoo'
   | 'orchard'
   | 'stories'
-  | 'pets';
+  | 'pets'
+  | 'city'
+  | 'weekend'
+  | 'belongings';
 
 export interface MapNode {
   /** 1 起的关卡序号 */
@@ -57,6 +60,9 @@ const NODE_TABLE: Record<string, { x: number; z: number; radius: number; landmar
   t2d3: { x: 16, z: -16, radius: 6, landmark: 'orchard' },
   t3d1: { x: -8, z: -11, radius: 6, landmark: 'stories' },
   t3d2: { x: -32, z: -15, radius: 6, landmark: 'pets' },
+  p2d1: { x: -40, z: -34, radius: 5.5, landmark: 'city' },
+  p2d2: { x: -14, z: -36, radius: 5.5, landmark: 'weekend' },
+  p2d3: { x: 12, z: -34, radius: 5.5, landmark: 'belongings' },
 };
 
 const FALLBACK_LANDMARKS: LandmarkKind[] = [
@@ -182,7 +188,7 @@ export function currentLevelIndex(
   return nodes.length > 0 ? nodes[nodes.length - 1].index : 1;
 }
 
-/** 本次通关新解锁的关卡序号（1 起） */
+/** 本次新变成可进入的关卡序号（1 起）。前 9 关默认已解锁，通关它们不会出现在结果里 */
 export function newlyUnlocked(
   nodes: MapNode[],
   before: ReadonlySet<string>,
@@ -190,12 +196,14 @@ export function newlyUnlocked(
 ): number[] {
   const out: number[] = [];
   for (const node of nodes) {
-    if (!before.has(node.levelId) && after.has(node.levelId)) out.push(node.index);
+    if (!isLevelUnlocked(node.index, before) && isLevelUnlocked(node.index, after)) {
+      out.push(node.index);
+    }
   }
   return out;
 }
 
-/** 节点三态：已通关 / 当前可玩（第一个未通关且已解锁）/ 锁定 */
+/** 节点三态：已通关 / 当前可玩（已解锁且未通关）/ 锁定 */
 export function nodeState(
   nodes: MapNode[],
   index: number,

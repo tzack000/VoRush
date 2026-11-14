@@ -12,7 +12,7 @@ VoRush：给**小学一、二年级孩子**的"学习优先"英语单词塔防�
 
 ```bash
 npx tsc --noEmit     # 类型检查（改完必跑）
-npx vitest run       # 全量单测（改完必跑，当前 96 例必须保持全绿）
+npx vitest run       # 全量单测（改完必跑，当前 102 例必须保持全绿）
 npm run build        # tsc + vite build
 npm run dev          # 开发服务器
 ```
@@ -37,7 +37,7 @@ npm run dev          # 开发服务器
 `src/data/` 全部是纯数据/纯函数，单测覆盖。改动要同步测试：
 
 - **`words.ts`**：词包与词表。加词包后要接 `levels.ts` 的 `PACK_ORDER`，**并补 `levelMaps.ts` 的一张地图**（缺了启动即抛错），然后 `bash scripts/gen-audio.sh` 补发音，更新 `tests/wordLibrary.test.ts` / `tests/levels.test.ts`。
-- **`levelMaps.ts`**：9 张手写地图。坐标受 `tests/levelMaps.test.ts` 的几何约束强制（平台上、视野内、分支间距 ≥100px、塔位距路 70-150px、两路等长差 ≤15%…）。越界时**沿指向 (640,360) 方向内移 20-40px**，不要改结构。`islandShapeFor` 的随机参数有快照锁定——改 seed 会让全部手写坐标失效并红灯。
+- **`levelMaps.ts`**：12 张手写地图。坐标受 `tests/levelMaps.test.ts` 的几何约束强制（平台上、视野内、分支间距 ≥100px、塔位距路 70-150px、两路等长差 ≤15%…）。越界时**沿指向 (640,360) 方向内移 20-40px**，不要改结构。`islandShapeFor` 的随机参数有快照锁定——改 seed 会让全部手写坐标失效并红灯。
 - **平衡数值**（`economy.ts`、`waves.ts` 的 `EXIT_LIVES`、`levels.ts` 的 `scaleFor`）改动要单独说明动机；结构改动与数值调参**不要混在同一个 change**。
 
 ## OpenSpec 工作流（每个功能都要走）

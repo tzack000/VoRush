@@ -1,0 +1,3 @@
+- [x] 1.1 `isLevelUnlocked`：前 9 关恒解锁，第 10 关起仍需前一关通关
+- [x] 1.2 `newlyUnlocked` 只返回新变成可进入的关卡
+- [x] 1.3 更新 `levels` / `mapLayout` 测试与主规格

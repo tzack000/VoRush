@@ -105,21 +105,25 @@ describe('进度状态', () => {
     expect(nodeState(layout.nodes, 1, cleared)).toBe('cleared');
     expect(nodeState(layout.nodes, 2, cleared)).toBe('cleared');
     expect(nodeState(layout.nodes, 3, cleared)).toBe('current');
-    expect(nodeState(layout.nodes, 4, cleared)).toBe('locked');
+    expect(nodeState(layout.nodes, 9, cleared)).toBe('current');
+    expect(nodeState(layout.nodes, 10, cleared)).toBe('locked');
+    const through9 = idsUpTo(9);
+    expect(nodeState(layout.nodes, 10, through9)).toBe('current');
+    expect(nodeState(layout.nodes, 11, through9)).toBe('locked');
   });
 
-  it('newlyUnlocked：只返回本次新通关的关卡', () => {
-    const before = idsUpTo(1);
-    const after = idsUpTo(2);
-    expect(newlyUnlocked(layout.nodes, before, after)).toEqual([2]);
-    expect(newlyUnlocked(layout.nodes, after, after)).toEqual([]);
+  it('newlyUnlocked：只返回本次新变成可进入的关卡', () => {
+    expect(newlyUnlocked(layout.nodes, new Set(), idsUpTo(1))).toEqual([]);
+    expect(newlyUnlocked(layout.nodes, idsUpTo(8), idsUpTo(9))).toEqual([10]);
+    expect(newlyUnlocked(layout.nodes, idsUpTo(9), idsUpTo(9))).toEqual([]);
+    expect(newlyUnlocked(layout.nodes, idsUpTo(9), idsUpTo(10))).toEqual([11]);
   });
 
   it('unlockedFrameIndices：框住全部已解锁关卡，外加下一关做诱饵', () => {
-    // 一关未通：只取景第 1 关 + 第 2 关诱饵
-    expect(unlockedFrameIndices(layout.nodes, new Set())).toEqual([1, 2]);
-    // 通关前两关：1、2 已通关 + 3 当前 + 4 诱饵
-    expect(unlockedFrameIndices(layout.nodes, idsUpTo(2))).toEqual([1, 2, 3, 4]);
+    // 一关未通：前 9 关已解锁，第 10 关做诱饵
+    expect(unlockedFrameIndices(layout.nodes, new Set())).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    // 通关前两关：1~9 仍都可进，第 10 关仍是诱饵
+    expect(unlockedFrameIndices(layout.nodes, idsUpTo(2))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     // 全通：没有可诱饵的锁定关了
     expect(unlockedFrameIndices(layout.nodes, idsUpTo(LEVELS.length))).toEqual(
       layout.nodes.map((n) => n.index),

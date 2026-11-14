@@ -6,7 +6,7 @@ import { KnightCamp } from '../combat/KnightCamp';
 import { LaneBag } from '../combat/LaneBag';
 import { Path } from '../combat/Path';
 import { WaveSpawner } from '../combat/WaveSpawner';
-import { ECONOMY } from '../data/economy';
+import { ECONOMY, voluntaryQuestionsLeft } from '../data/economy';
 import type { LevelMapDef, Pt2 } from '../data/levelMaps';
 import { writeClear } from '../data/progress';
 import { ARCHER_TOWER, KNIGHT_CAMP, type TowerDefBase } from '../data/towers';
@@ -119,6 +119,9 @@ export class LevelController {
   private tutorial: TutorialOverlay;
   private buildBar: HTMLElement | null = null;
   private phaseButton: HTMLButtonElement | null = null;
+  private studyButton: HTMLButtonElement | null = null;
+  /** 本关已经主动答过的题数 */
+  private voluntaryUsed = 0;
   private buildPopup: BuildPopup;
   /** 取消注册帧回调（销毁时调用，避免重玩累积） */
   private stopFrame: () => void = () => {};
@@ -432,7 +435,16 @@ export class LevelController {
       className: 'btn-green',
       onClick: () => this.leaveBuild(),
     });
-    this.buildBar = el('div', { id: 'build-bar' }, [this.phaseButton]);
+    const buttons: HTMLElement[] = [this.phaseButton];
+    if (voluntaryQuestionsLeft(this.voluntaryUsed) > 0) {
+      this.studyButton = makeButton({
+        label: this.studyLabel(),
+        className: 'btn-orange',
+        onClick: () => this.startVoluntaryStudy(),
+      });
+      buttons.push(this.studyButton);
+    }
+    this.buildBar = el('div', { id: 'build-bar' }, buttons);
     this.uiRoot.append(this.buildBar);
 
     // 首次教学：每次只教一个操作
@@ -452,7 +464,43 @@ export class LevelController {
     this.buildPopup.close();
     this.buildBar?.remove();
     this.buildBar = null;
+    this.phaseButton = null;
+    this.studyButton = null;
     this.session.advance();
+  }
+
+  private studyLabel(): string {
+    return `再学一题 · 剩${voluntaryQuestionsLeft(this.voluntaryUsed)}`;
+  }
+
+  /** 布防时主动再答一题，用同一套奖励换金币。战斗此时本就暂停。 */
+  private startVoluntaryStudy(): void {
+    if (this.quiz.isOpen || voluntaryQuestionsLeft(this.voluntaryUsed) <= 0) return;
+    this.picker.enabled = false;
+    const [wordId] = pickPracticeWords(this.book, this.wordIds, 1);
+    const question = generateQuestion(wordId, pickTypeFor(this.book, wordId), this.pack.words);
+
+    this.quiz.runQuiz([question], {
+      heading: '再学一题，赚金币',
+      onOutcome: (q, outcome) => {
+        this.book.recordAnswer(q.wordId, q.type, outcome);
+        this.wallet.rewardFor(outcome);
+        this.voluntaryUsed += 1;
+        this.saveBook();
+        sfx.coin();
+        this.refreshHud();
+      },
+      onDone: () => {
+        this.picker.enabled = true;
+        if (!this.studyButton) return;
+        if (voluntaryQuestionsLeft(this.voluntaryUsed) <= 0) {
+          this.studyButton.remove();
+          this.studyButton = null;
+          return;
+        }
+        this.studyButton.textContent = this.studyLabel();
+      },
+    });
   }
 
   onPick(id: string): void {

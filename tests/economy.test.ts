@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GoldWallet } from '../src/economy/GoldWallet';
-import { ECONOMY } from '../src/data/economy';
+import { ECONOMY, voluntaryQuestionsLeft } from '../src/data/economy';
 
 describe('GoldWallet', () => {
   it('初始资金为 120，足够建造一座基础塔', () => {
@@ -39,5 +39,12 @@ describe('GoldWallet', () => {
 
   it('击杀敌人不掉建造金币', () => {
     expect(ECONOMY.killReward).toBe(0);
+  });
+
+  it('每关可主动再答 8 题换金币，用完即为 0', () => {
+    expect(voluntaryQuestionsLeft(0)).toBe(8);
+    expect(voluntaryQuestionsLeft(3)).toBe(5);
+    expect(voluntaryQuestionsLeft(8)).toBe(0);
+    expect(voluntaryQuestionsLeft(9)).toBe(0);
   });
 });

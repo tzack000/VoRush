@@ -9,6 +9,9 @@ export interface Blocker {
 
 export type EnemyUpdateResult = 'alive' | 'exited';
 
+/** 物理伤害会被护甲减免；魔法伤害原额结算 */
+export type DamageKind = 'physical' | 'magic';
+
 const ENEMY_ATTACK_INTERVAL_MS = 1000;
 
 /**
@@ -76,9 +79,10 @@ export class Enemy {
     return 'alive';
   }
 
-  /** 返回 true 表示被击败 */
-  takeDamage(amount: number): boolean {
-    this.hp -= amount;
+  /** 返回 true 表示被击败。未写种类时按物理伤害，受护甲减免。 */
+  takeDamage(amount: number, kind: DamageKind = 'physical'): boolean {
+    const armor = kind === 'magic' ? 0 : this.def.armor;
+    this.hp -= amount * (1 - armor);
     return this.hp <= 0;
   }
 }

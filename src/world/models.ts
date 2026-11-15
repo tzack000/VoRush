@@ -60,6 +60,8 @@ export function makeCaptain(): THREE.Group {
   const hornR = mesh(new THREE.ConeGeometry(0.1, 0.4, 4), 0x2f6e3d, 0.25, 1.8);
   hornR.rotation.z = -0.5;
   g.add(hornL, hornR);
+  // 胸甲：让孩子看出队长穿着盔甲
+  g.add(mesh(new THREE.BoxGeometry(0.55, 0.35, 0.2), 0xb0bec5, 0, 0.7, 0.35));
   return g;
 }
 
@@ -79,6 +81,50 @@ export function makeArcherTower(level: number): THREE.Group {
   }
   if (lv >= 2) {
     g.add(mesh(new THREE.IcosahedronGeometry(0.15, 0), 0xf1c40f, 0, baseH + 0.7));
+  }
+  return g;
+}
+
+export function makeCatapultTower(level: number): THREE.Group {
+  const lv = level - 1;
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.15, 0.22, 0.7), 0x6d4c41, 0, 0.14));
+  const wheelL = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 8), 0x4e342e, -0.48, 0.24);
+  wheelL.rotation.z = Math.PI / 2;
+  const wheelR = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 8), 0x4e342e, 0.48, 0.24);
+  wheelR.rotation.z = Math.PI / 2;
+  g.add(wheelL, wheelR);
+  const arm = mesh(new THREE.BoxGeometry(0.12, 0.85 + lv * 0.18, 0.12), 0x8d6e63, 0.05, 0.72);
+  arm.rotation.z = -0.55;
+  g.add(arm);
+  g.add(mesh(new THREE.IcosahedronGeometry(0.16 + lv * 0.04, 0), 0x90a4ae, 0.32, 1.05));
+  if (lv >= 1) {
+    g.add(mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), 0x5d3a1a, -0.38, 0.62));
+    g.add(mesh(new THREE.BoxGeometry(0.2, 0.14, 0.02), 0xe67e22, -0.5, 0.78));
+  }
+  if (lv >= 2) {
+    const band = mesh(new THREE.TorusGeometry(0.58, 0.05, 6, 4), 0xf1c40f, 0, 0.18);
+    band.rotation.x = Math.PI / 2;
+    g.add(band);
+  }
+  return g;
+}
+
+const MAGE_BODY = [0x7d3c98, 0x8e44ad, 0x5b2c6f];
+
+export function makeMageTower(level: number): THREE.Group {
+  const lv = level - 1;
+  const g = new THREE.Group();
+  const h = 1.05 + lv * 0.28;
+  g.add(mesh(new THREE.CylinderGeometry(0.38, 0.55, h, 6), MAGE_BODY[lv], 0, h / 2));
+  g.add(mesh(new THREE.IcosahedronGeometry(0.22, 0), 0xf5b7ff, 0, h + 0.18));
+  if (lv >= 1) {
+    const ring = mesh(new THREE.TorusGeometry(0.4, 0.05, 6, 8), 0xf1c40f, 0, h * 0.62);
+    ring.rotation.x = Math.PI / 2;
+    g.add(ring);
+  }
+  if (lv >= 2) {
+    g.add(mesh(new THREE.IcosahedronGeometry(0.12, 0), 0x85c1e9, 0.36, h + 0.12));
   }
   return g;
 }
@@ -122,6 +168,25 @@ export function makeCrate(): THREE.Group {
   g.add(mesh(new THREE.BoxGeometry(0.74, 0.12, 0.74), 0xd2691e, 0, 0.58));
   g.add(mesh(new THREE.IcosahedronGeometry(0.12, 0), 0xf1c40f, 0, 0.36, 0.36));
   return g;
+}
+
+export function makeBoulder(): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.IcosahedronGeometry(0.2, 0), 0x78909c));
+  return g;
+}
+
+export function makeMagicBolt(): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.IcosahedronGeometry(0.16, 0), 0xe1bee7));
+  return g;
+}
+
+/** 投石落点的一圈地面标记，播完由调用方释放 */
+export function makeSplashRing(): THREE.Mesh {
+  const ring = mesh(new THREE.TorusGeometry(0.35, 0.07, 6, 14), 0xe67e22);
+  ring.rotation.x = Math.PI / 2;
+  return ring;
 }
 
 export function makeArrow(): THREE.Group {

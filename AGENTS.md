@@ -12,7 +12,7 @@ VoRush：给**小学一、二年级孩子**的"学习优先"英语单词塔防�
 
 ```bash
 npx tsc --noEmit     # 类型检查（改完必跑）
-npx vitest run       # 全量单测（改完必跑，当前 107 例必须保持全绿）
+npx vitest run       # 全量单测（改完必跑，当前 113 例必须保持全绿）
 npm run build        # tsc + vite build
 npm run dev          # 开发服务器
 ```
@@ -64,6 +64,6 @@ openspec/changes/<name>/  proposal.md + design.md + tasks.md + specs/<capability
 ## 边界
 
 - 不引入新运行时依赖（three 之外）；不引入外部模型/贴图/字体文件。
-- 不做其余 P1 范围内容：英雄单位、Boss、魔法塔/炮塔、字母排序玩法。复习巡逻（间隔复习入口）已落地，不要再另起一套存储键。
+- 不做其余 P1 范围内容：英雄单位、Boss、字母排序玩法。投石塔与法师塔已落地。复习巡逻（间隔复习入口）已落地，不要再另起一套存储键。
 - 竖屏只显示"请旋转设备"，不支持；相机固定斜俯视，不做旋转/双指缩放。
 - iPad 性能预算：战斗与大地图不同屏，静态合批/InstancedMesh 已做，新场景对象注意数量。

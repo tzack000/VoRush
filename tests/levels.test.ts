@@ -26,6 +26,8 @@ describe('关卡序列', () => {
     const scaled = scaleEnemy(ENEMY_DEFS.goblin, s);
     expect(scaled.hp).toBe(ENEMY_DEFS.goblin.hp);
     expect(scaled.speed).toBe(ENEMY_DEFS.goblin.speed);
+    expect(scaled.armor).toBe(ENEMY_DEFS.goblin.armor);
+    expect(scaleEnemy(ENEMY_DEFS.captain, s).armor).toBe(ENEMY_DEFS.captain.armor);
     expect(scaleWaves(WAVES, s)).toEqual(WAVES);
   });
 

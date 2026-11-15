@@ -327,7 +327,11 @@ body {
   position: absolute;
   transform: translateX(-50%);
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 14px;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 32px));
   background: #fff8e7;
   border: 5px solid #8b5a2b;
   border-radius: 20px;
@@ -335,8 +339,9 @@ body {
 }
 
 .build-popup .tower-card {
-  min-width: 220px;
+  min-width: 210px;
   min-height: 100px;
+  flex: 1 1 210px;
 }
 
 .tower-card.disabled {

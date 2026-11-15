@@ -15,8 +15,26 @@ export interface KnightLevel {
   upgradeCost: number | null;
 }
 
+/** 投石塔：攻得慢，落点周围一起受伤 */
+export interface CatapultLevel {
+  damage: number;
+  range: number;
+  fireIntervalMs: number;
+  /** 落点溅射半径（逻辑像素） */
+  splashRadius: number;
+  upgradeCost: number | null;
+}
+
+/** 法师塔：攻得慢，单发高伤，魔法伤害不受护甲减免 */
+export interface MageLevel {
+  damage: number;
+  range: number;
+  fireIntervalMs: number;
+  upgradeCost: number | null;
+}
+
 export interface TowerDefBase {
-  id: 'archer' | 'knight';
+  id: 'archer' | 'catapult' | 'mage' | 'knight';
   name: string;
   price: number;
   /** 儿童提示语 */
@@ -37,6 +55,32 @@ export const ARCHER_TOWER: TowerDefBase & { levels: ArcherLevel[] } = {
   ],
 };
 
+export const CATAPULT_TOWER: TowerDefBase & { levels: CatapultLevel[] } = {
+  id: 'catapult',
+  name: '投石塔',
+  price: 120,
+  hint: '砸一片',
+  emoji: '🪨',
+  levels: [
+    { damage: 16, range: 160, fireIntervalMs: 1600, splashRadius: 80, upgradeCost: 80 },
+    { damage: 26, range: 180, fireIntervalMs: 1400, splashRadius: 90, upgradeCost: 120 },
+    { damage: 40, range: 200, fireIntervalMs: 1200, splashRadius: 100, upgradeCost: null },
+  ],
+};
+
+export const MAGE_TOWER: TowerDefBase & { levels: MageLevel[] } = {
+  id: 'mage',
+  name: '法师塔',
+  price: 120,
+  hint: '破盔甲',
+  emoji: '🔮',
+  levels: [
+    { damage: 34, range: 150, fireIntervalMs: 1800, upgradeCost: 80 },
+    { damage: 52, range: 170, fireIntervalMs: 1600, upgradeCost: 120 },
+    { damage: 76, range: 190, fireIntervalMs: 1400, upgradeCost: null },
+  ],
+};
+
 export const KNIGHT_CAMP: TowerDefBase & { levels: KnightLevel[] } = {
   id: 'knight',
   name: '骑士营地',
@@ -50,7 +94,7 @@ export const KNIGHT_CAMP: TowerDefBase & { levels: KnightLevel[] } = {
   ],
 };
 
-export const TOWER_DEFS = [ARCHER_TOWER, KNIGHT_CAMP];
+export const TOWER_DEFS = [ARCHER_TOWER, CATAPULT_TOWER, MAGE_TOWER, KNIGHT_CAMP];
 
 /** 骑士拦截半径（像素） */
 export const KNIGHT_ENGAGE_RADIUS = 70;

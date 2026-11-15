@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { sfx } from '../audio/sfx';
 import { ArcherTower } from '../combat/ArcherTower';
+import { CatapultTower, enemiesInRadius } from '../combat/CatapultTower';
 import { Enemy } from '../combat/Enemy';
 import { KnightCamp } from '../combat/KnightCamp';
+import { MageTower } from '../combat/MageTower';
 import { LaneBag } from '../combat/LaneBag';
 import { Path } from '../combat/Path';
 import { WaveSpawner } from '../combat/WaveSpawner';
 import { ECONOMY, voluntaryQuestionsLeft } from '../data/economy';
 import type { LevelMapDef, Pt2 } from '../data/levelMaps';
 import { writeClear } from '../data/progress';
-import { ARCHER_TOWER, KNIGHT_CAMP, type TowerDefBase } from '../data/towers';
+import { TOWER_DEFS, type TowerDefBase } from '../data/towers';
 import { ENEMY_DEFS, EXIT_LIVES, WAVES, type EnemyDef } from '../data/waves';
 import { getPack, type WordPack } from '../data/words';
 import { scaleEnemy, scaleWaves, type LevelDef } from '../data/levels';
@@ -33,12 +35,17 @@ import type { IslandScene } from '../world/IslandScene';
 import {
   makeArcherTower,
   makeArrow,
+  makeBoulder,
   makeCaptain,
+  makeCatapultTower,
   makeCrate,
   makeGoblin,
   makeHpBar,
   makeKnight,
   makeKnightCamp,
+  makeMageTower,
+  makeMagicBolt,
+  makeSplashRing,
   makeSpotPickDisc,
   makeFlag,
   makeOutpost,
@@ -50,7 +57,7 @@ import { Tweens, Ease } from '../world/Tween';
 
 const LEGACY_BOOK_KEY = 'vorush.level1-1.records';
 
-type Tower = ArcherTower | KnightCamp;
+type Tower = ArcherTower | CatapultTower | MageTower | KnightCamp;
 
 interface EnemyView {
   group: THREE.Group;
@@ -530,7 +537,7 @@ export class LevelController {
     const [sx, sy] = this.map.towerSpots[index];
     const anchor = this.island.projectToScreen(this.worldOf(sx, sy));
     this.buildPopup.open({
-      defs: [ARCHER_TOWER, KNIGHT_CAMP],
+      defs: TOWER_DEFS,
       canAfford: (price) => this.wallet.canAfford(price),
       anchor,
       onBuild: (def) => this.buildTower(index, def),
@@ -555,6 +562,12 @@ export class LevelController {
     if (def.id === 'archer') {
       tower = new ArcherTower(x, y);
       model = makeArcherTower(1);
+    } else if (def.id === 'catapult') {
+      tower = new CatapultTower(x, y);
+      model = makeCatapultTower(1);
+    } else if (def.id === 'mage') {
+      tower = new MageTower(x, y);
+      model = makeMageTower(1);
     } else {
       const rally = this.nearestPathPoint(x, y);
       tower = new KnightCamp(x, y, rally.x, rally.y);
@@ -621,10 +634,7 @@ export class LevelController {
           if (view) {
             const pos = view.group.position.clone();
             this.island.scene.remove(view.group);
-            const upgraded =
-              tower instanceof ArcherTower
-                ? makeArcherTower(tower.level + 1)
-                : makeKnightCamp(tower.level + 1);
+            const upgraded = this.towerModel(tower);
             upgraded.scale.setScalar(1.6);
             upgraded.position.copy(pos);
             this.island.scene.add(upgraded);
@@ -793,6 +803,14 @@ export class LevelController {
     }
   }
 
+  private towerModel(tower: Tower): THREE.Group {
+    const level = tower.level + 1;
+    if (tower instanceof ArcherTower) return makeArcherTower(level);
+    if (tower instanceof CatapultTower) return makeCatapultTower(level);
+    if (tower instanceof MageTower) return makeMageTower(level);
+    return makeKnightCamp(level);
+  }
+
   private fireArrow(tower: ArcherTower, target: Enemy, damage: number): void {
     const from = this.worldOf(tower.x, tower.y);
     from.y += 1.2;
@@ -808,7 +826,78 @@ export class LevelController {
       onComplete: () => {
         this.island.scene.remove(arrow);
         if (target.active && target.hp > 0) {
-          target.takeDamage(damage);
+          target.takeDamage(damage, 'physical');
+          sfx.shoot();
+        }
+      },
+    });
+  }
+
+  private fireBoulder(
+    tower: CatapultTower,
+    target: Enemy,
+    damage: number,
+    splashRadius: number,
+  ): void {
+    const from = this.worldOf(tower.x, tower.y);
+    from.y += 1.1;
+    const rock = makeBoulder();
+    rock.position.copy(from);
+    this.island.scene.add(rock);
+    const start = from.clone();
+    let aimX = target.x;
+    let aimZ = target.z;
+    Tweens.add({
+      duration: 420,
+      onUpdate: (t) => {
+        if (target.active) {
+          aimX = target.x;
+          aimZ = target.z;
+        }
+        const aim = this.worldOf(aimX, aimZ);
+        aim.y += 0.4;
+        rock.position.lerpVectors(start, aim, t);
+        rock.position.y += Math.sin(t * Math.PI) * 1.6;
+      },
+      onComplete: () => {
+        const land = rock.position.clone();
+        this.island.scene.remove(rock);
+        disposeObject(rock);
+        for (const enemy of enemiesInRadius(this.enemies, aimX, aimZ, splashRadius)) {
+          enemy.takeDamage(damage, 'physical');
+        }
+        const ring = makeSplashRing();
+        ring.position.copy(land);
+        this.island.scene.add(ring);
+        Tweens.add({
+          duration: 280,
+          onUpdate: (t) => ring.scale.setScalar(1 + t * 1.4),
+          onComplete: () => {
+            this.island.scene.remove(ring);
+            disposeObject(ring);
+          },
+        });
+        sfx.shoot();
+      },
+    });
+  }
+
+  private fireBolt(tower: MageTower, target: Enemy, damage: number): void {
+    const from = this.worldOf(tower.x, tower.y);
+    from.y += 1.4;
+    const to = this.worldOf(target.x, target.z);
+    to.y += 0.6;
+    const bolt = makeMagicBolt();
+    bolt.position.copy(from);
+    this.island.scene.add(bolt);
+    Tweens.add({
+      duration: 180,
+      onUpdate: (t) => bolt.position.lerpVectors(from, to, t),
+      onComplete: () => {
+        this.island.scene.remove(bolt);
+        disposeObject(bolt);
+        if (target.active && target.hp > 0) {
+          target.takeDamage(damage, 'magic');
           sfx.shoot();
         }
       },
@@ -877,6 +966,12 @@ export class LevelController {
       if (tower instanceof ArcherTower) {
         const shot = tower.updateTower(dtMs, this.enemies);
         if (shot) this.fireArrow(tower, shot.target, shot.damage);
+      } else if (tower instanceof CatapultTower) {
+        const shot = tower.updateTower(dtMs, this.enemies);
+        if (shot) this.fireBoulder(tower, shot.target, shot.damage, shot.splashRadius);
+      } else if (tower instanceof MageTower) {
+        const shot = tower.updateTower(dtMs, this.enemies);
+        if (shot) this.fireBolt(tower, shot.target, shot.damage);
       } else {
         tower.updateCamp(dtMs, this.enemies);
       }

@@ -9,6 +9,11 @@ export interface EnemyDef {
   lifeCost: number;
   /** 与骑士交战时每秒伤害 */
   damage: number;
+  /**
+   * 护甲：减免物理伤害的比例（0–1）。魔法伤害不受影响。
+   * 0 表示无甲；哥布林队长是高护甲单位。
+   */
+  armor: number;
   textureKey: string;
 }
 
@@ -20,6 +25,7 @@ export const ENEMY_DEFS: Record<EnemyDef['id'], EnemyDef> = {
     speed: 55,
     lifeCost: 1,
     damage: 4,
+    armor: 0,
     textureKey: 'enemy-goblin',
   },
   wolf: {
@@ -29,6 +35,7 @@ export const ENEMY_DEFS: Record<EnemyDef['id'], EnemyDef> = {
     speed: 95,
     lifeCost: 1,
     damage: 6,
+    armor: 0,
     textureKey: 'enemy-wolf',
   },
   captain: {
@@ -38,6 +45,7 @@ export const ENEMY_DEFS: Record<EnemyDef['id'], EnemyDef> = {
     speed: 45,
     lifeCost: 3,
     damage: 10,
+    armor: 0.5,
     textureKey: 'enemy-captain',
   },
 };

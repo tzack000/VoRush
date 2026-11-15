@@ -53,7 +53,7 @@ export class BuildPopup {
 
     // 锚定定位：水平居中于锚点，置于锚点上方，视口内防溢出
     const x = Math.min(Math.max(opts.anchor.x, 260), window.innerWidth - 260);
-    const y = Math.max(opts.anchor.y - 200, 80);
+    const y = Math.max(opts.anchor.y - 320, 80);
     panel.style.left = `${x}px`;
     panel.style.top = `${y}px`;
 

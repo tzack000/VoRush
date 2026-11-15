@@ -11,13 +11,13 @@ import { WaveSpawner } from '../combat/WaveSpawner';
 import { ECONOMY, voluntaryQuestionsLeft } from '../data/economy';
 import type { LevelMapDef, Pt2 } from '../data/levelMaps';
 import { writeClear } from '../data/progress';
-import { TOWER_DEFS, type TowerDefBase } from '../data/towers';
+import { TOWER_DEFS, towerSellRefund, type TowerDefBase } from '../data/towers';
 import { ENEMY_DEFS, EXIT_LIVES, WAVES, type EnemyDef } from '../data/waves';
 import { getPack, type WordPack } from '../data/words';
 import { scaleEnemy, scaleWaves, type LevelDef } from '../data/levels';
 import { GoldWallet } from '../economy/GoldWallet';
 import { SupplyCrate } from '../events/SupplyCrate';
-import { pickPracticeWords, pickTypeFor } from '../learning/QuestionSelector';
+import { pickPracticeWords, pickTypeFor, pickVoluntaryWord } from '../learning/QuestionSelector';
 import { computeStars } from '../learning/StarRating';
 import { bookKey, WordBook } from '../learning/WordBook';
 import { generateQuestion } from '../quiz/questionGenerator';
@@ -29,7 +29,8 @@ import { el, makeButton } from '../ui/dom';
 import { Hud } from '../ui/Hud';
 import { StarResultView } from '../ui/StarResultView';
 import { TutorialOverlay } from '../ui/TutorialOverlay';
-import { toWorld, islandHeight } from '../world/coords';
+import { aimCatapult, playCatapultThrow } from '../world/catapultThrow';
+import { fromWorld, islandHeight, toWorld, WORLD_WIDTH } from '../world/coords';
 import { disposeObject } from '../world/dispose';
 import type { IslandScene } from '../world/IslandScene';
 import {
@@ -45,6 +46,8 @@ import {
   makeKnightCamp,
   makeMageTower,
   makeMagicBolt,
+  makeRallyFlag,
+  makeRangeDisc,
   makeSplashRing,
   makeSpotPickDisc,
   makeFlag,
@@ -129,11 +132,29 @@ export class LevelController {
   private studyButton: HTMLButtonElement | null = null;
   /** 本关已经主动答过的题数 */
   private voluntaryUsed = 0;
+  /** 本关主动学习已经问过的词，问完一轮前不重复 */
+  private voluntaryAsked: string[] = [];
   private buildPopup: BuildPopup;
   /** 取消注册帧回调（销毁时调用，避免重玩累积） */
   private stopFrame: () => void = () => {};
   private pack: WordPack;
   private tutorialStep = 0;
+  private selected: Tower | null = null;
+  private rangeRing: THREE.Object3D | null = null;
+  private rallyFlag: THREE.Group | null = null;
+  private rallyDragging = false;
+  private selectBar: HTMLElement | null = null;
+  private readonly groundRaycaster = new THREE.Raycaster();
+  private readonly onPointerMove = (event: PointerEvent) => {
+    if (!this.rallyDragging || !(this.selected instanceof KnightCamp)) return;
+    const logic = this.logicAt(event.clientX, event.clientY, this.selected);
+    if (!logic) return;
+    this.selected.setRally(logic.x, logic.y);
+    this.syncRally(this.selected);
+  };
+  private readonly onPointerUp = () => {
+    this.rallyDragging = false;
+  };
 
   constructor(
     private island: IslandScene,
@@ -171,6 +192,11 @@ export class LevelController {
     this.createGoals();
     this.createSpotFlags();
     this.refreshHud('');
+    this.picker.onMiss = (x, y) => this.onGroundTap(x, y);
+    const canvas = island.renderer.domElement;
+    canvas.addEventListener('pointermove', this.onPointerMove);
+    canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener('pointercancel', this.onPointerUp);
     this.stopFrame = island.onFrame((dt) => this.update(dt));
   }
 
@@ -188,6 +214,8 @@ export class LevelController {
     towers: number;
     lanes: Array<{ id: string; goalId: string; spawned: number }>;
     goals: Array<{ id: string; breached: number }>;
+    selected: { kind: Tower['kind']; range: number; rallyX: number | null; rallyY: number | null } | null;
+    catapultArm: number | null;
   } {
     return {
       levelIndex: this.level.index,
@@ -198,7 +226,25 @@ export class LevelController {
       towers: this.towers.length,
       lanes: this.lanes.map((l) => ({ id: l.id, goalId: l.goalId, spawned: l.spawned })),
       goals: [...this.goalViews].map(([id, v]) => ({ id, breached: v.breached })),
+      selected: this.selected
+        ? {
+            kind: this.selected.kind,
+            range: this.rangeOf(this.selected),
+            rallyX: this.selected instanceof KnightCamp ? this.selected.rallyX : null,
+            rallyY: this.selected instanceof KnightCamp ? this.selected.rallyY : null,
+          }
+        : null,
+      catapultArm: this.catapultArmAngle(),
     };
+  }
+
+  private catapultArmAngle(): number | null {
+    for (const [tower, view] of this.towerViews) {
+      if (!(tower instanceof CatapultTower)) continue;
+      const arm = view.group.getObjectByName('catapult-arm');
+      if (arm) return arm.rotation.z;
+    }
+    return null;
   }
 
   private saveBook(): void {
@@ -293,6 +339,12 @@ export class LevelController {
 
   /** 销毁：清理 3D 实体、补间与 DOM，供返回大地图/重玩 */
   dispose(): void {
+    const canvas = this.island.renderer.domElement;
+    canvas.removeEventListener('pointermove', this.onPointerMove);
+    canvas.removeEventListener('pointerup', this.onPointerUp);
+    canvas.removeEventListener('pointercancel', this.onPointerUp);
+    if (this.picker.onMiss) this.picker.onMiss = null;
+    this.clearSelection();
     this.crate?.destroy();
     this.crate = null;
     for (const enemy of this.enemies) {
@@ -486,13 +538,14 @@ export class LevelController {
   private startVoluntaryStudy(): void {
     if (this.quiz.isOpen || voluntaryQuestionsLeft(this.voluntaryUsed) <= 0) return;
     this.picker.enabled = false;
-    const [wordId] = pickPracticeWords(this.book, this.wordIds, 1);
+    const wordId = pickVoluntaryWord(this.book, this.wordIds, this.voluntaryAsked);
     const question = generateQuestion(wordId, pickTypeFor(this.book, wordId), this.pack.words);
 
     this.quiz.runQuiz([question], {
       heading: '再学一题，赚金币',
       onOutcome: (q, outcome) => {
         this.book.recordAnswer(q.wordId, q.type, outcome);
+        this.voluntaryAsked.push(q.wordId);
         this.wallet.rewardFor(outcome);
         this.voluntaryUsed += 1;
         this.saveBook();
@@ -513,6 +566,10 @@ export class LevelController {
   }
 
   onPick(id: string): void {
+    if (id === 'rally') {
+      this.rallyDragging = true;
+      return;
+    }
     if (id === 'crate') {
       this.crate?.trigger();
       return;
@@ -522,17 +579,17 @@ export class LevelController {
       return;
     }
     const tower = this.towerIds.get(id);
-    if (tower) this.showUpgradePanel(tower);
+    if (tower) this.selectTower(tower);
   }
 
   private onSpotTapped(index: number): void {
-    // 已占用：升级
     for (const [tower, spotIdx] of this.usedSpots) {
       if (spotIdx === index) {
-        this.showUpgradePanel(tower);
+        this.selectTower(tower);
         return;
       }
     }
+    this.clearSelection();
     // 空闲塔位：弹出建塔菜单（任何阶段均可，不暂停战斗）
     const [sx, sy] = this.map.towerSpots[index];
     const anchor = this.island.projectToScreen(this.worldOf(sx, sy));
@@ -618,48 +675,222 @@ export class LevelController {
     }
   }
 
-  private showUpgradePanel(tower: Tower): void {
-    if (!tower.canUpgrade || tower.upgradeCost === null) return;
-    const cost = tower.upgradeCost;
-
-    const panel = el('div', { className: 'modal-panel' }, [
-      makeButton({
-        label: `升级 💰${cost}`,
-        className: 'btn-green',
-        onClick: () => {
-          if (!this.wallet.spend(cost)) return;
-          tower.upgrade();
-          // 升级换模（外观明显变化）
-          const view = this.towerViews.get(tower);
-          if (view) {
-            const pos = view.group.position.clone();
-            this.island.scene.remove(view.group);
-            const upgraded = this.towerModel(tower);
-            upgraded.scale.setScalar(1.6);
-            upgraded.position.copy(pos);
-            this.island.scene.add(upgraded);
-            view.group = upgraded;
-            // 弹跳反馈
-            Tweens.add({
-              duration: 250,
-              ease: Ease.outBack,
-              onUpdate: (t) => upgraded.scale.setScalar(1.6 * (1.25 - t * 0.25)),
-            });
-          }
-          sfx.build();
-          this.refreshHud();
-          dim.remove();
-        },
-      }),
-      makeButton({ label: '取消', onClick: () => dim.remove() }),
-    ]);
-    const dim = el('div', { className: 'modal-dim' }, [panel]);
-    this.uiRoot.append(dim);
+  private selectTower(tower: Tower): void {
+    this.buildPopup.close();
+    this.clearSelection();
+    this.selected = tower;
+    this.rangeRing = makeRangeDisc();
+    const w = this.worldOf(tower.x, tower.y);
+    this.rangeRing.position.set(w.x, w.y + 0.35, w.z);
+    const worldR = this.rangeOf(tower) * (WORLD_WIDTH / 1280);
+    // 圆已经绕 X 轴躺到地面上，缩放要作用在世界的 X 和 Z
+    this.rangeRing.scale.set(worldR, 1, worldR);
+    this.island.scene.add(this.rangeRing);
+    if (tower instanceof KnightCamp) {
+      this.rallyFlag = makeRallyFlag();
+      this.rallyFlag.scale.setScalar(2.2);
+      this.island.scene.add(this.rallyFlag);
+      this.picker.add({ object: this.rallyFlag, id: 'rally' });
+      this.syncRally(tower);
+    }
+    this.showSelectBar(tower);
   }
 
-  // ---------- 波间固定练习 ----------
+  private showSelectBar(tower: Tower): void {
+    const buttons: HTMLElement[] = [];
+    if (tower.canUpgrade && tower.upgradeCost !== null) {
+      buttons.push(
+        makeButton({
+          label: `升级 💰${tower.upgradeCost}`,
+          className: 'btn-green',
+          onClick: () => this.upgradeSelected(),
+        }),
+      );
+    }
+    buttons.push(
+      makeButton({
+        label: `卖掉 💰${towerSellRefund(tower.kind, tower.level)}`,
+        className: 'btn-orange',
+        onClick: () => this.sellSelected(),
+      }),
+    );
+    this.selectBar = el('div', { className: 'tower-select' }, buttons);
+    const above = this.worldOf(tower.x, tower.y);
+    above.y += 3.6;
+    const screen = this.island.projectToScreen(above);
+    this.selectBar.style.left = `${screen.x}px`;
+    this.selectBar.style.top = `${screen.y}px`;
+    this.uiRoot.append(this.selectBar);
+    const half = this.selectBar.offsetWidth / 2;
+    const margin = 16;
+    const clamped = Math.min(
+      window.innerWidth - margin - half,
+      Math.max(margin + half, screen.x),
+    );
+    this.selectBar.style.left = `${clamped}px`;
+  }
+
+  private sellSelected(): void {
+    const tower = this.selected;
+    if (!tower) return;
+    const refund = towerSellRefund(tower.kind, tower.level);
+    const index = this.usedSpots.get(tower);
+    this.removeTower(tower);
+    if (index !== undefined) this.restoreSpot(index);
+    this.wallet.earn(refund);
+    this.clearSelection();
+    sfx.coin();
+    this.refreshHud();
+  }
+
+  private removeTower(tower: Tower): void {
+    if (tower instanceof KnightCamp) tower.releaseBlock();
+    const view = this.towerViews.get(tower);
+    if (view) {
+      this.island.scene.remove(view.group);
+      disposeObject(view.group);
+      for (const knight of view.knights ?? []) {
+        this.island.scene.remove(knight.group);
+        disposeObject(knight.group);
+      }
+      this.towerViews.delete(tower);
+    }
+    const pickId = this.pickIdFor(tower);
+    if (pickId) {
+      this.picker.remove(pickId);
+      this.towerIds.delete(pickId);
+    }
+    this.towers = this.towers.filter((item) => item !== tower);
+    this.usedSpots.delete(tower);
+  }
+
+  private restoreSpot(index: number): void {
+    const flag = this.spotFlags[index];
+    const disc = this.spotDiscs[index];
+    if (!flag || !disc) return;
+    this.island.scene.add(flag.group);
+    this.island.scene.add(disc);
+    this.picker.add({ object: disc, id: `spot-${index}` });
+  }
+
+  private upgradeSelected(): void {
+    const tower = this.selected;
+    if (!tower?.canUpgrade || tower.upgradeCost === null) return;
+    if (!this.wallet.spend(tower.upgradeCost)) return;
+    tower.upgrade();
+    const view = this.towerViews.get(tower);
+    if (view) {
+      const pos = view.group.position.clone();
+      const pickId = this.pickIdFor(tower);
+      this.island.scene.remove(view.group);
+      if (pickId) this.picker.remove(pickId);
+      const upgraded = this.towerModel(tower);
+      upgraded.scale.setScalar(1.6);
+      upgraded.position.copy(pos);
+      this.island.scene.add(upgraded);
+      view.group = upgraded;
+      if (pickId) this.picker.add({ object: upgraded, id: pickId });
+      Tweens.add({
+        duration: 250,
+        ease: Ease.outBack,
+        onUpdate: (t) => upgraded.scale.setScalar(1.6 * (1.25 - t * 0.25)),
+      });
+    }
+    if (this.rangeRing) {
+      const worldR = this.rangeOf(tower) * (WORLD_WIDTH / 1280);
+      // 圆已经绕 X 轴躺到地面上，缩放要作用在世界的 X 和 Z
+    this.rangeRing.scale.set(worldR, 1, worldR);
+    }
+    sfx.build();
+    this.refreshHud();
+    this.selectBar?.remove();
+    this.selectBar = null;
+    this.showSelectBar(tower);
+  }
+
+  private clearSelection(): void {
+    this.rallyDragging = false;
+    this.selected = null;
+    if (this.rangeRing) {
+      this.island.scene.remove(this.rangeRing);
+      disposeObject(this.rangeRing);
+      this.rangeRing = null;
+    }
+    if (this.rallyFlag) {
+      this.picker.remove('rally');
+      this.island.scene.remove(this.rallyFlag);
+      disposeObject(this.rallyFlag);
+      this.rallyFlag = null;
+    }
+    this.selectBar?.remove();
+    this.selectBar = null;
+  }
+
+  private onGroundTap(clientX: number, clientY: number): void {
+    const tower = this.selected;
+    if (!tower || this.rallyDragging) return;
+    const logic = this.logicAt(clientX, clientY, tower);
+    const inside =
+      logic !== null && Math.hypot(logic.x - tower.x, logic.y - tower.y) <= this.rangeOf(tower);
+    if (!inside || !logic) {
+      this.clearSelection();
+      return;
+    }
+    if (tower instanceof KnightCamp) {
+      tower.setRally(logic.x, logic.y);
+      this.syncRally(tower);
+      this.rallyDragging = true;
+    }
+  }
+
+  private logicAt(
+    clientX: number,
+    clientY: number,
+    tower: Tower,
+  ): { x: number; y: number } | null {
+    const rect = this.island.renderer.domElement.getBoundingClientRect();
+    this.groundRaycaster.setFromCamera(
+      new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1,
+      ),
+      this.island.camera,
+    );
+    const planeY = this.worldOf(tower.x, tower.y).y;
+    const hit = new THREE.Vector3();
+    if (
+      !this.groundRaycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -planeY), hit)
+    ) {
+      return null;
+    }
+    return fromWorld(hit.x, hit.z);
+  }
+
+  private rangeOf(tower: Tower): number {
+    if (tower instanceof KnightCamp) return tower.stats.rallyRange;
+    return tower.stats.range;
+  }
+
+  private pickIdFor(tower: Tower): string | null {
+    for (const [id, candidate] of this.towerIds) {
+      if (candidate === tower) return id;
+    }
+    return null;
+  }
+
+  private syncRally(tower: KnightCamp): void {
+    const view = this.towerViews.get(tower);
+    view?.knights?.forEach((knight, i) => {
+      const fighter = tower.fighters[i];
+      knight.group.position.copy(this.worldOf(fighter.x, fighter.y));
+    });
+    if (this.rallyFlag) {
+      this.rallyFlag.position.copy(this.worldOf(tower.rallyX, tower.rallyY));
+    }
+  }
 
   private enterPractice(): void {
+    this.clearSelection();
     this.combatPaused = true;
     this.picker.enabled = false; // 答题屏蔽 3D 交互
     this.refreshHud('学习时间 📚');
@@ -718,6 +949,7 @@ export class LevelController {
 
   /** 补给箱答题：点击后完全暂停战斗 */
   private openCrateQuiz(): void {
+    this.clearSelection();
     this.combatPaused = true;
     this.picker.enabled = false;
     const taught = this.wordIds.filter((id) => this.book.isTaught(id));
@@ -839,8 +1071,30 @@ export class LevelController {
     damage: number,
     splashRadius: number,
   ): void {
+    const group = this.towerViews.get(tower)?.group ?? null;
+    const arm = group?.getObjectByName('catapult-arm') ?? null;
+    const loaded = arm?.getObjectByName('catapult-stone') ?? null;
+    if (group) {
+      const aim = this.worldOf(target.x, target.z);
+      aimCatapult(group, aim.x, aim.z);
+    }
+
+    const launch = (from: THREE.Vector3) => this.launchBoulder(from, target, damage, splashRadius);
+    if (arm) {
+      playCatapultThrow(arm, loaded, launch);
+      return;
+    }
     const from = this.worldOf(tower.x, tower.y);
     from.y += 1.1;
+    launch(from);
+  }
+
+  private launchBoulder(
+    from: THREE.Vector3,
+    target: Enemy,
+    damage: number,
+    splashRadius: number,
+  ): void {
     const rock = makeBoulder();
     rock.position.copy(from);
     this.island.scene.add(rock);
@@ -907,6 +1161,7 @@ export class LevelController {
   // ---------- 结算 ----------
 
   private enterSettle(): void {
+    this.clearSelection();
     this.combatPaused = true;
     this.picker.enabled = false;
     this.crate?.destroy();
@@ -924,6 +1179,7 @@ export class LevelController {
   }
 
   private enterFail(): void {
+    this.clearSelection();
     this.combatPaused = true;
     this.picker.enabled = false;
     this.crate?.destroy();
@@ -1021,6 +1277,7 @@ export class LevelController {
         view.knights.forEach((knight, i) => {
           const fighter = tower.fighters[i];
           knight.group.visible = fighter.alive;
+          knight.group.position.copy(this.worldOf(fighter.x, fighter.y));
           if (fighter.alive) {
             setHpBarRatio(knight.fg, fighter.hp / fighter.maxHp, 0.7);
           }

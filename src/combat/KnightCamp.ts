@@ -7,19 +7,25 @@ import {
   KNIGHT_SQUAD_SIZE,
 } from '../data/towers';
 import type { Blocker, Enemy } from './Enemy';
+import { clampToCircle } from './range';
 
 /** 骑士（纯逻辑）：站位拦截、交战、脱离战斗后回血、撤退与复活。 */
 export class KnightFighter implements Blocker {
   hp: number;
   alive = true;
   target: Enemy | null = null;
+  /** 当前站位（逻辑像素）。驻扎点移动时改写。 */
+  x: number;
+  y: number;
   private attackCd = 0;
 
   constructor(
-    readonly x: number,
-    readonly y: number,
+    x: number,
+    y: number,
     private readonly maxHpProvider: () => number,
   ) {
+    this.x = x;
+    this.y = y;
     this.hp = maxHpProvider();
   }
 
@@ -39,7 +45,15 @@ export class KnightFighter implements Blocker {
     }
   }
 
-  /** 补到当前等级的满血（升级或复活时调用） */
+  /** 改站位，并放开正在拦截的敌人 */
+  moveTo(x: number, y: number): void {
+    this.x = x;
+    this.y = y;
+    if (this.target) {
+      if (this.target.blockedBy === this) this.target.blockedBy = null;
+      this.target = null;
+    }
+  }
   revive(): void {
     this.hp = this.maxHpProvider();
     this.alive = true;
@@ -87,6 +101,9 @@ export class KnightCamp {
   readonly kind = 'knight' as const;
   level = 0;
   readonly fighters: KnightFighter[];
+  /** 驻扎点中心（逻辑像素） */
+  rallyX: number;
+  rallyY: number;
   private respawnTimers: number[];
 
   constructor(
@@ -95,6 +112,8 @@ export class KnightCamp {
     rallyX: number,
     rallyY: number,
   ) {
+    this.rallyX = rallyX;
+    this.rallyY = rallyY;
     this.fighters = Array.from({ length: KNIGHT_SQUAD_SIZE }, (_, i) => {
       const sign = i === 0 ? -1 : 1;
       return new KnightFighter(
@@ -124,6 +143,25 @@ export class KnightCamp {
     for (const fighter of this.fighters) {
       if (fighter.alive) fighter.revive();
     }
+  }
+
+  /** 放开正在拦截的敌人。卖掉兵营时调用。 */
+  releaseBlock(): void {
+    for (const fighter of this.fighters) {
+      if (fighter.target?.blockedBy === fighter) fighter.target.blockedBy = null;
+      fighter.target = null;
+    }
+  }
+
+  /** 把驻扎点挪到范围内。超出范围时停在边缘，士兵改站到新位置两侧。 */
+  setRally(x: number, y: number): void {
+    const next = clampToCircle(this.x, this.y, x, y, this.stats.rallyRange);
+    this.rallyX = next.x;
+    this.rallyY = next.y;
+    this.fighters.forEach((fighter, i) => {
+      const sign = i === 0 ? -1 : 1;
+      fighter.moveTo(next.x + sign * KNIGHT_SLOT_OFFSET, next.y);
+    });
   }
 
   updateCamp(dtMs: number, enemies: Enemy[]): void {

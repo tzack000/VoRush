@@ -349,6 +349,14 @@ body {
   cursor: not-allowed;
 }
 
+.tower-select {
+  position: absolute;
+  z-index: 40;
+  display: flex;
+  gap: 12px;
+  transform: translate(-50%, -100%);
+}
+
 /* ---------- 3D 大地图 DOM 层 ---------- */
 
 /* #ui > * 默认 pointer-events:auto，这里用更高优先级让地图层只透传、不吃事件 */

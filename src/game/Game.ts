@@ -78,6 +78,7 @@ export class Game {
       mapLevels: () =>
         this.layout.nodes.map((n) => ({ index: n.index, packId: n.packId, x: n.x, z: n.z })),
       mapCamera: () => ({ x: this.map.targetX, z: this.map.targetZ, zoom: this.map.zoomLevel }),
+      mapAnchors: () => this.map.anchors(),
       // 当前已建好地形的关卡地图
       levelMap: () => this.currentMap,
       goalScreenPos: (goalId: string) => {
@@ -87,6 +88,10 @@ export class Game {
         return island.projectToScreen(new Vector3(x, islandHeight(x, z), z));
       },
       terrainInfo: () => island.terrainDebug(),
+      logicScreenPos: (x2d: number, y2d: number) => {
+        const { x, z } = toWorld(x2d, y2d);
+        return island.projectToScreen(new Vector3(x, islandHeight(x, z), z));
+      },
       battleStats: () => this.controller?.debugStats() ?? null,
       reviewInfo: () => inspectReview(),
     };

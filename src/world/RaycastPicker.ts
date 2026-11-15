@@ -12,6 +12,8 @@ export interface PickTarget {
  */
 export class RaycastPicker {
   enabled = true;
+  /** 点在可拾取物体之外时回调（用于取消选中、在范围内改驻扎点） */
+  onMiss: ((clientX: number, clientY: number) => void) | null = null;
   private camera: THREE.Camera;
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
@@ -33,7 +35,10 @@ export class RaycastPicker {
       this.raycaster.setFromCamera(this.pointer, this.camera);
       const objects = [...this.targets.values()].map((t) => t.object);
       const hits = this.raycaster.intersectObjects(objects, true);
-      if (hits.length === 0) return;
+      if (hits.length === 0) {
+        this.onMiss?.(e.clientX, e.clientY);
+        return;
+      }
       // 向上找到注册的目标根对象
       let obj: THREE.Object3D | null = hits[0].object;
       while (obj) {

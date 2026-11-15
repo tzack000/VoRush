@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WordBook } from '../src/learning/WordBook';
-import { pickPracticeWords, pickTypeFor } from '../src/learning/QuestionSelector';
+import { pickPracticeWords, pickTypeFor, pickVoluntaryWord } from '../src/learning/QuestionSelector';
 
 const IDS = ['cat', 'dog', 'bird', 'fish'];
 
@@ -33,6 +33,29 @@ describe('pickPracticeWords 选题优先级', () => {
     const b = new WordBook(IDS);
     const picked = pickPracticeWords(b, IDS, 6);
     expect(picked).toHaveLength(6);
+  });
+});
+
+describe('pickVoluntaryWord 主动学习不重复', () => {
+  it('还没问过的词先轮一遍，不总是返回同一个', () => {
+    const b = new WordBook(IDS);
+    for (const id of IDS) {
+      b.recordAnswer(id, 'listen-pick-image', 'first-try');
+      b.recordAnswer(id, 'see-image-pick-word', 'first-try');
+    }
+    const asked: string[] = [];
+    for (let i = 0; i < IDS.length; i++) {
+      const next = pickVoluntaryWord(b, IDS, asked);
+      expect(asked).not.toContain(next);
+      asked.push(next);
+    }
+    expect(asked).toEqual(IDS);
+  });
+
+  it('问完一轮后避开刚刚那个词', () => {
+    const b = new WordBook(IDS);
+    const next = pickVoluntaryWord(b, IDS, IDS);
+    expect(next).not.toBe('fish');
   });
 });
 

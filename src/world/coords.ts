@@ -9,6 +9,14 @@ export function toWorld(x2d: number, y2d: number): { x: number; z: number } {
   };
 }
 
+/** toWorld 的逆变换，用于把地面点击还原成逻辑坐标 */
+export function fromWorld(x: number, z: number): { x: number; y: number } {
+  return {
+    x: (x / WORLD_WIDTH + 0.5) * 1280,
+    y: (z / WORLD_DEPTH + 0.5) * 720,
+  };
+}
+
 function smoothstep(a: number, b: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);

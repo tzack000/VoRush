@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { KnightCamp } from '../src/combat/KnightCamp';
 import { Enemy } from '../src/combat/Enemy';
 import { Path } from '../src/combat/Path';
+import { clampToCircle } from '../src/combat/range';
 import { ENEMY_DEFS } from '../src/data/waves';
 import { KNIGHT_CAMP, KNIGHT_SLOT_OFFSET, KNIGHT_SQUAD_SIZE } from '../src/data/towers';
 
@@ -70,5 +71,40 @@ describe('骑士营地双兵', () => {
     camp.updateCamp(KNIGHT_CAMP.levels[1].respawnMs, []);
     expect(camp.fighters[1].alive).toBe(true);
     expect(camp.fighters[1].hp).toBe(KNIGHT_CAMP.levels[1].knightHp);
+  });
+
+  it('驻扎点可以在范围内移动，超出范围时停在边缘', () => {
+    const camp = new KnightCamp(0, 0, 100, 200);
+    camp.setRally(80, 10);
+    expect(camp.rallyX).toBe(80);
+    expect(camp.rallyY).toBe(10);
+    expect(camp.fighters[0].x).toBe(80 - KNIGHT_SLOT_OFFSET);
+    expect(camp.fighters[1].x).toBe(80 + KNIGHT_SLOT_OFFSET);
+    expect(camp.fighters[0].y).toBe(10);
+
+    camp.setRally(1000, 0);
+    const range = KNIGHT_CAMP.levels[0].rallyRange;
+    expect(camp.rallyX).toBeCloseTo(range);
+    expect(camp.rallyY).toBeCloseTo(0);
+    expect(Math.hypot(camp.rallyX, camp.rallyY)).toBeCloseTo(range);
+  });
+
+  it('挪动驻扎点会放开正在拦截的敌人', () => {
+    const camp = new KnightCamp(0, 0, 100, 200);
+    const foe = enemyAt(100 - KNIGHT_SLOT_OFFSET, 200);
+    camp.updateCamp(16, [foe]);
+    expect(foe.blockedBy).toBe(camp.fighters[0]);
+    camp.setRally(40, 0);
+    expect(foe.blockedBy).toBeNull();
+    expect(camp.fighters[0].target).toBeNull();
+  });
+});
+
+describe('范围钳制', () => {
+  it('圆内的点保持原位，圆外的点收到边缘', () => {
+    expect(clampToCircle(10, 20, 40, 50, 100)).toEqual({ x: 40, y: 50 });
+    const rim = clampToCircle(0, 0, 300, 0, 200);
+    expect(rim.x).toBeCloseTo(200);
+    expect(rim.y).toBeCloseTo(0);
   });
 });

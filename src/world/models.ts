@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../data/rng';
+import { CATAPULT_ARM_REST } from './catapultThrow';
 
 /**
  * 低模工厂：全部用 three.js 基础几何体拼装，材质共享、flat shading。
@@ -94,10 +95,22 @@ export function makeCatapultTower(level: number): THREE.Group {
   const wheelR = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 8), 0x4e342e, 0.48, 0.24);
   wheelR.rotation.z = Math.PI / 2;
   g.add(wheelL, wheelR);
-  const arm = mesh(new THREE.BoxGeometry(0.12, 0.85 + lv * 0.18, 0.12), 0x8d6e63, 0.05, 0.72);
-  arm.rotation.z = -0.55;
+  const armLen = 0.9 + lv * 0.16;
+  const arm = new THREE.Group();
+  arm.name = 'catapult-arm';
+  arm.position.set(0, 0.36, 0);
+  arm.rotation.z = CATAPULT_ARM_REST;
+  arm.add(mesh(new THREE.BoxGeometry(0.12, armLen, 0.12), 0x8d6e63, 0, armLen * 0.32));
+  arm.add(mesh(new THREE.BoxGeometry(0.3, 0.08, 0.3), 0x6d4c41, 0, armLen * 0.82));
+  const stone = mesh(
+    new THREE.IcosahedronGeometry(0.16 + lv * 0.03, 0),
+    0x90a4ae,
+    0,
+    armLen * 0.82 + 0.16,
+  );
+  stone.name = 'catapult-stone';
+  arm.add(stone);
   g.add(arm);
-  g.add(mesh(new THREE.IcosahedronGeometry(0.16 + lv * 0.04, 0), 0x90a4ae, 0.32, 1.05));
   if (lv >= 1) {
     g.add(mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), 0x5d3a1a, -0.38, 0.62));
     g.add(mesh(new THREE.BoxGeometry(0.2, 0.14, 0.02), 0xe67e22, -0.5, 0.78));
@@ -172,7 +185,7 @@ export function makeCrate(): THREE.Group {
 
 export function makeBoulder(): THREE.Group {
   const g = new THREE.Group();
-  g.add(mesh(new THREE.IcosahedronGeometry(0.2, 0), 0x78909c));
+  g.add(mesh(new THREE.IcosahedronGeometry(0.2, 0), 0x90a4ae));
   return g;
 }
 
@@ -218,6 +231,55 @@ export function makeFlag(): { group: THREE.Group; flagMesh: THREE.Mesh } {
   g.add(flagMesh);
   g.add(mesh(new THREE.ConeGeometry(0.12, 0.25, 6), 0xc05c5c, 0.47, 1.12));
   return { group: g, flagMesh };
+}
+
+/** 选中塔时铺在地面上的范围圈。半径 1 个世界单位，调用方用 scale 放大。 */
+export function makeRangeDisc(): THREE.Group {
+  const g = new THREE.Group();
+  const fill = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0x2ecc71,
+      transparent: true,
+      opacity: 0.33,
+      depthWrite: false,
+      depthTest: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  fill.rotation.x = -Math.PI / 2;
+  fill.renderOrder = 2;
+  const edge = new THREE.Mesh(
+    new THREE.RingGeometry(0.9, 1, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0x1abc9c,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      depthTest: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  edge.rotation.x = -Math.PI / 2;
+  edge.position.y = 0.05;
+  edge.renderOrder = 3;
+  g.add(fill, edge);
+  return g;
+}
+
+/** 兵营驻扎点：黄旗，比建塔旗更容易点中 */
+export function makeRallyFlag(): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.5, 5), 0x8b5a2b, 0, 0.75));
+  g.add(mesh(new THREE.BoxGeometry(0.62, 0.36, 0.04), 0xf1c40f, 0.34, 1.28));
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(1.15, 16),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+  );
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = 0.2;
+  g.add(disc);
+  return g;
 }
 
 /** 塔位拾取盘：不可见，仅用于 Raycast（圆环中间是空洞，无法稳定命中） */

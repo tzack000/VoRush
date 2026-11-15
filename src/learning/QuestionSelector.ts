@@ -35,6 +35,24 @@ export function pickPracticeWords(
 }
 
 /**
+ * 主动学习选题：仍按练习优先级挑，但本关已经问过的词先跳过。
+ * 词都问过一轮之后，避开刚刚那一个，避免连着考同一个。
+ */
+export function pickVoluntaryWord(
+  book: WordBook,
+  wordIds: string[],
+  alreadyAsked: readonly string[],
+): string {
+  const asked = new Set(alreadyAsked);
+  const unseen = wordIds.filter((id) => !asked.has(id));
+  const last = alreadyAsked[alreadyAsked.length - 1];
+  const pool =
+    unseen.length > 0 ? unseen : wordIds.filter((id) => wordIds.length > 1 && id !== last);
+  const candidates = pool.length > 0 ? pool : wordIds;
+  return pickPracticeWords(book, candidates, 1)[0];
+}
+
+/**
  * 为某个词选择题��：优先出该词尚未独立答对过的题型；
  * 两种题型都已答对则随机（可注入 rng 便于测试）。
  */

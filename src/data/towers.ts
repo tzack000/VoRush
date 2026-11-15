@@ -13,6 +13,8 @@ export interface KnightLevel {
   /** 骑士被击败后返回时间 */
   respawnMs: number;
   upgradeCost: number | null;
+  /** 驻扎点可移动的范围（逻辑像素，以营地为圆心） */
+  rallyRange: number;
 }
 
 /** 投石塔：攻得慢，落点周围一起受伤 */
@@ -88,13 +90,25 @@ export const KNIGHT_CAMP: TowerDefBase & { levels: KnightLevel[] } = {
   hint: '拦住怪物',
   emoji: '🛡️',
   levels: [
-    { knightHp: 60, knightDamage: 8, respawnMs: 8000, upgradeCost: 80 },
-    { knightHp: 90, knightDamage: 12, respawnMs: 7000, upgradeCost: 120 },
-    { knightHp: 130, knightDamage: 18, respawnMs: 6000, upgradeCost: null },
+    { knightHp: 60, knightDamage: 8, respawnMs: 8000, upgradeCost: 80, rallyRange: 200 },
+    { knightHp: 90, knightDamage: 12, respawnMs: 7000, upgradeCost: 120, rallyRange: 230 },
+    { knightHp: 130, knightDamage: 18, respawnMs: 6000, upgradeCost: null, rallyRange: 260 },
   ],
 };
 
 export const TOWER_DEFS = [ARCHER_TOWER, CATAPULT_TOWER, MAGE_TOWER, KNIGHT_CAMP];
+
+/** 卖掉这座塔时退回的金币：建造价加上已经付过的升级费，不多退。 */
+export function towerSellRefund(id: TowerDefBase['id'], level: number): number {
+  const def = TOWER_DEFS.find((item) => item.id === id);
+  if (!def) return 0;
+  let spent = def.price;
+  for (let i = 0; i < level && i < def.levels.length; i++) {
+    const cost = def.levels[i].upgradeCost;
+    if (typeof cost === 'number') spent += cost;
+  }
+  return spent;
+}
 
 /** 骑士拦截半径（像素） */
 export const KNIGHT_ENGAGE_RADIUS = 70;

@@ -1,7 +1,7 @@
 /**
  * VoRush 词库（纯数据）。
- * 动物主题包 + 学校默书包（保良局何寿南小学 P.1 2025-2026，
- * 来源：00_input/Dict_P1_T1~T3.pdf；多词短语按核心词提取）。
+ * 动物主题包 + 学校默书包（保良局何寿南小学 P.1 2025-2026 & P.2 2026-2027，
+ * 来源：00_input/Dict_P1_T1~T3.pdf、00_input/Dict_P2_T2.pdf；多词短语按核心词提取）。
  */
 export interface WordDef {
   id: string;
@@ -18,8 +18,8 @@ export interface WordPack {
   words: WordDef[];
 }
 
-function w(id: string, emoji: string): WordDef {
-  return { id, text: id, emoji, audioKey: `word_${id}` };
+function w(id: string, emoji: string, text = id): WordDef {
+  return { id, text, emoji, audioKey: `word_${id}` };
 }
 
 export const WORD_PACKS: WordPack[] = [
@@ -163,6 +163,72 @@ export const WORD_PACKS: WordPack[] = [
       w('doctor', '👨‍⚕️'),
       w('door', '🚪'),
       w('dress', '👗'),
+    ],
+  },
+  {
+    id: 'p2t2d1',
+    name: 'P2 T2 默书 1 · 交通出行',
+    emoji: '🚌',
+    words: [
+      w('minibus', '🚐'),
+      w('car', '🚗'),
+      w('taxi', '🚕'),
+      w('ferry', '⛴️'),
+      w('mtr', '🚇', 'MTR'),
+      w('foot', '🚶'),
+      w('lightrail', '🚊', 'Light Rail'),
+      w('kaitak', '✈️', 'Kai Tak'),
+      w('kowloon', '🏙️', 'Kowloon'),
+      w('newterritories', '⛰️', 'New Territories'),
+      w('cablecar', '🚡', 'cable car'),
+      w('bicycle', '🚲'),
+      w('helicopter', '🚁'),
+      w('schoolbus', '🚌', 'school bus'),
+      w('plane', '✈️'),
+    ],
+  },
+  {
+    id: 'p2t2d2',
+    name: 'P2 T2 默书 2 · 职业人物',
+    emoji: '👨‍🚒',
+    words: [
+      w('doctor', '👨‍⚕️'),
+      w('shopkeeper', '🏪'),
+      w('teacher', '🧑‍🏫'),
+      w('driver', '🚗'),
+      w('waiter', '🍽️'),
+      w('postman', '📮'),
+      w('police', '👮', 'police officer'),
+      w('dentist', '🦷'),
+      w('pilot', '👨‍✈️'),
+      w('chef', '👨‍🍳'),
+      w('baker', '🥖'),
+      w('singer', '🎤'),
+      w('gardener', '🧑‍🌾'),
+      w('dancer', '💃'),
+      w('lawyer', '⚖️'),
+    ],
+  },
+  {
+    id: 'p2t2d3',
+    name: 'P2 T2 默书 3 · 四季天气',
+    emoji: '🌤️',
+    words: [
+      w('spring', '🌸'),
+      w('summer', '☀️'),
+      w('autumn', '🍂'),
+      w('winter', '❄️'),
+      w('hotpot', '🍲'),
+      w('icelollies', '🍦', 'ice lollies'),
+      w('park', '🏞️'),
+      w('swing', '🛝'),
+      w('barbecue', '🍖'),
+      w('slide', '🛝'),
+      w('cold', '🥶'),
+      w('cool', '🍃'),
+      w('warm', '🌤️'),
+      w('sunny', '🌞'),
+      w('foggy', '🌫️'),
     ],
   },
 ];

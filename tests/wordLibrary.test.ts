@@ -6,10 +6,10 @@ import { WORD_PACKS, getPack, getWordIn } from '../src/data/words';
 const AUDIO_DIR = join(__dirname, '..', 'public', 'assets', 'audio', 'words');
 
 describe('词库完整性', () => {
-  it('每个词包包含 4~12 个单词', () => {
+  it('每个词包包含 4~15 个单词', () => {
     for (const pack of WORD_PACKS) {
       expect(pack.words.length, pack.id).toBeGreaterThanOrEqual(4);
-      expect(pack.words.length, pack.id).toBeLessThanOrEqual(12);
+      expect(pack.words.length, pack.id).toBeLessThanOrEqual(15);
     }
   });
 
@@ -55,6 +55,60 @@ describe('词库完整性', () => {
       'doctor',
       'door',
       'dress',
+    ]);
+  });
+
+  it('P2 T2 默书词表与 PDF 一致', () => {
+    expect(getPack('p2t2d1').words.map((x) => x.text)).toEqual([
+      'minibus',
+      'car',
+      'taxi',
+      'ferry',
+      'MTR',
+      'foot',
+      'Light Rail',
+      'Kai Tak',
+      'Kowloon',
+      'New Territories',
+      'cable car',
+      'bicycle',
+      'helicopter',
+      'school bus',
+      'plane',
+    ]);
+    expect(getPack('p2t2d2').words.map((x) => x.text)).toEqual([
+      'doctor',
+      'shopkeeper',
+      'teacher',
+      'driver',
+      'waiter',
+      'postman',
+      'police officer',
+      'dentist',
+      'pilot',
+      'chef',
+      'baker',
+      'singer',
+      'gardener',
+      'dancer',
+      'lawyer',
+    ]);
+    expect(getPack('p2t2d3').words.map((x) => x.text)).toEqual([
+      'spring',
+      'summer',
+      'autumn',
+      'winter',
+      'hotpot',
+      'ice lollies',
+      'park',
+      'swing',
+      'barbecue',
+      'slide',
+      'cold',
+      'cool',
+      'warm',
+      'sunny',
+      'foggy',
     ]);
   });
 

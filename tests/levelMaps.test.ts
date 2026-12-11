@@ -104,8 +104,8 @@ const VIEW_MIN_X = 120;
 const VIEW_MAX_X = 1160;
 
 describe('关卡地图数据', () => {
-  it('9 张地图，序号 1..9，且与关卡定义是同一份对象', () => {
-    expect(LEVEL_MAPS).toHaveLength(9);
+  it('12 张地图，序号 1..12，且与关卡定义是同一份对象', () => {
+    expect(LEVEL_MAPS).toHaveLength(12);
     LEVEL_MAPS.forEach((map, i) => {
       expect(map.levelIndex).toBe(i + 1);
       expect(LEVELS[i].map).toBe(map);
@@ -139,9 +139,9 @@ describe('关卡地图数据', () => {
     expect(heightAt(m1, m1.goals[0].at)).toBeGreaterThan(ON_PLATEAU);
   });
 
-  it('爬升曲线：路径 1/1/1/2×6，哨站 1×6 然后 2×3', () => {
-    expect(LEVEL_MAPS.map((m) => m.paths.length)).toEqual([1, 1, 1, 2, 2, 2, 2, 2, 2]);
-    expect(LEVEL_MAPS.map((m) => m.goals.length)).toEqual([1, 1, 1, 1, 1, 1, 2, 2, 2]);
+  it('爬升曲线：路径 1/1/1/2×9，哨站 1×6 然后 2×6', () => {
+    expect(LEVEL_MAPS.map((m) => m.paths.length)).toEqual([1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
+    expect(LEVEL_MAPS.map((m) => m.goals.length)).toEqual([1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2]);
     for (const m of LEVEL_MAPS) {
       expect(m.towerSpots.length).toBeGreaterThanOrEqual(m.levelIndex <= 3 ? 8 : 9);
       if (m.levelIndex >= 7) expect(m.towerSpots.length).toBeGreaterThanOrEqual(10);
@@ -346,7 +346,7 @@ describe('关卡地图数据', () => {
     }
     // 每关轮廓都不一样
     const keys = new Set(shapes.map((s) => JSON.stringify(s.wobble)));
-    expect(keys.size).toBe(9);
+    expect(keys.size).toBe(LEVEL_MAPS.length);
     // 快照：防止改动随机数让手写坐标悄悄失效
     expect(shapes.map((s) => [s.radiusZ, s.wobble[0].freq, s.wobble[1].freq])).toMatchSnapshot();
   });
